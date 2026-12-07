@@ -16,7 +16,7 @@ function Run-Pg([string]$Tool, [string[]]$Arguments) {
 }
 
 # Use a quiescent source for content comparison. pg_dump takes its own consistent snapshot.
-$tables = 'farms','command_receipts','max_sessions','radio_orders','radio_flags','pilot_events','drizzle.__drizzle_migrations'
+$tables = 'farms','command_receipts','max_sessions','radio_orders','radio_flags','pilot_events','players','workshops_v2','workshop_receipts_v2','workshop_events_v2','drizzle.__drizzle_migrations'
 function Fingerprints([string]$Database) {
   foreach ($table in $tables) {
     $query = "select count(*), md5(coalesce(string_agg(h, '' order by h), '')) from (select md5(to_jsonb(t)::text) h from $table t) rows"

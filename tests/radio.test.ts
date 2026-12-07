@@ -3,7 +3,7 @@ import { createHmac, randomInt } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { connect } from "../src/db/connection";
-import { farms, flags, radios } from "../src/db/schema";
+import { farms, flags, players as identities, radios } from "../src/db/schema";
 import { createFarm } from "../src/economy";
 import { startApi } from "../src/server";
 import { chromium } from "playwright-core";
@@ -32,6 +32,7 @@ afterAll(async () => {
   try {
     await connection.db.delete(radios).where(inArray(radios.host, players));
     await connection.db.delete(farms).where(inArray(farms.owner, players));
+    await connection.db.delete(identities).where(inArray(identities.owner, players));
   } finally { await connection.close(); }
 });
 
@@ -49,6 +50,21 @@ function signed(id: number, invite = "", date = Math.floor(Date.now() / 1000)) {
 function login(initData: string) {
   return fetch(new URL("api/auth/max", api.url), { method: "POST", body: JSON.stringify({ initData }) });
 }
+
+test("MAX v2: два входа открывают одну мастерскую без создания фермы", async () => {
+  const id = player();
+  const authenticate = () => fetch(new URL("api/v2/auth/max", api.url), {
+    method: "POST", body: JSON.stringify({ initData: signed(id) }),
+  });
+  const first = await (await authenticate()).json();
+  const earned = await fetch(new URL("api/v2/commands", api.url), { method: "POST",
+    headers: { Authorization: "Bearer " + first.token, "Idempotency-Key": "earn" },
+    body: JSON.stringify({ kind: "collect", cell: 1 }) });
+  expect(earned.status).toBe(200);
+  const second = await (await authenticate()).json();
+  expect((await (await request(second.token, "v2/workshop")).json()).workshop.credits).toBe(12);
+  expect(await connection.db.select().from(farms).where(eq(farms.owner, "max:" + id))).toHaveLength(0);
+});
 function request(token: string, route: string, method = "GET") {
   return fetch(new URL("api/" + route, api.url), { method, headers: { Authorization: "Bearer " + token } });
 }

@@ -1,6 +1,7 @@
 FROM oven/bun:1.4.2 AS base
 WORKDIR /app
 COPY package.json bun.lock ./
+COPY design/mining/catalog.v2.json ./design/mining/catalog.v2.json
 
 FROM base AS client
 RUN ["bun", "install", "--frozen-lockfile"]

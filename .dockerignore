@@ -2,6 +2,9 @@
 !Dockerfile
 !package.json
 !bun.lock
+!design/
+!design/mining/
+!design/mining/catalog.v2.json
 !index.html
 !vite.config.ts
 !src/

@@ -1,8 +1,8 @@
 import catalog from "../../design/mining/catalog.v2.json";
 
-const minute = 60_000;
+export const minute = 60_000;
 // Integer units keep snapshots JSON-safe and independent of how often the game is opened.
-const creditUnits = minute * 100;
+export const creditUnits = minute * 100;
 const { facility, equipment } = catalog;
 type EquipmentId = keyof typeof equipment;
 type Device = { id: EquipmentId; enabled: boolean; work: number };

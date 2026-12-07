@@ -1,16 +1,16 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import { apply, createFarm, type Command } from "./economy";
 import { catalog } from "./catalog";
-import { connect } from "./db/connection";
-import { farms, receipts, sessions } from "./db/schema";
+import { connect, dbTime } from "./db/connection";
+import { farms, players, receipts, sessions } from "./db/schema";
+import { workshopRequest } from "./v2/api";
 import { radioRequest } from "./radio";
 import { verifyLaunch } from "./max";
 import { ApiError } from "./api-error";
 import { milestone, recordVisit } from "./pilot";
 
 
-const dbTime = sql`select floor(extract(epoch from clock_timestamp()) * 1000)::bigint as now`;
 const ownerId = (token: string) => createHash("sha256").update(token).digest("hex");
 
 async function readCommand(req: Request): Promise<Command> {
@@ -40,25 +40,33 @@ export function startApi(url: string, port = 3000, hostname = "127.0.0.1") {
           if (await file.exists()) return new Response(file);
           throw new ApiError(404, "Сначала выполните bun run build");
         }
-        if (path === "/api/auth/max" && req.method === "POST" && botToken) {
+        if ((path === "/api/auth/max" || path === "/api/v2/auth/max") && req.method === "POST" && botToken) {
           const launch = verifyLaunch((await req.json().catch(() => null))?.initData, botToken);
           if (!launch) throw new ApiError(401, "Откройте игру заново из MAX");
           if (allowed && !allowed.includes(launch.owner)) throw new ApiError(403, "Этот аккаунт пока вне закрытого пилота");
           const token = randomBytes(32).toString("hex");
           await db.transaction(async tx => {
             const [{ now }] = await tx.execute(dbTime);
-            const created = await tx.insert(farms).values({ owner: launch.owner, state: createFarm(Number(now)) }).onConflictDoNothing().returning({ owner: farms.owner });
-            if (created.length) await milestone(tx, launch.owner, "first_start");
+            await tx.insert(players).values({ owner: launch.owner }).onConflictDoNothing();
+            if (path === "/api/auth/max") {
+              const created = await tx.insert(farms).values({ owner: launch.owner, state: createFarm(Number(now)) }).onConflictDoNothing().returning({ owner: farms.owner });
+              if (created.length) await milestone(tx, launch.owner, "first_start");
+            }
             await tx.insert(sessions).values({ owner: launch.owner, digest: ownerId(token), expires: new Date(Number(now) + 86400000) });
           });
           return Response.json({ token, invite: launch.invite }, { headers: { "Cache-Control": "no-store" } });
         }
-        if (path === "/api/farms" && req.method === "POST" && !botToken) {
+        if ((path === "/api/farms" || path === "/api/v2/auth/local") && req.method === "POST" && !botToken) {
           const token = randomBytes(32).toString("hex");
+          const owner = ownerId(token);
+          if (path === "/api/v2/auth/local") {
+            await db.insert(players).values({ owner });
+            return Response.json({ token }, { status: 201, headers: { "Cache-Control": "no-store" } });
+          }
           const [{ now }] = await db.execute(dbTime);
           const farm = createFarm(Number(now));
           await db.transaction(async tx => {
-            const owner = ownerId(token);
+            await tx.insert(players).values({ owner });
             await tx.insert(farms).values({ owner, state: farm });
             await milestone(tx, owner, "first_start");
           });
@@ -73,6 +81,7 @@ export function startApi(url: string, port = 3000, hostname = "127.0.0.1") {
           if (allowed && !allowed.includes(session.owner)) throw new ApiError(403, "Этот аккаунт пока вне закрытого пилота");
           owner = session.owner;
         }
+        if (path.startsWith("/api/v2/")) return await workshopRequest(db, owner, req, path);
         const ownFarm = eq(farms.owner, owner);
         if (path === "/api/visit" && req.method === "POST") {
           if (!(await db.select({ owner: farms.owner }).from(farms).where(ownFarm)).length) throw new ApiError(401, "Неизвестный игрок");

@@ -1,5 +1,26 @@
 import { pgTable, text, jsonb, primaryKey, boolean, timestamp } from "drizzle-orm/pg-core";
 import type { Command, Farm } from "../economy";
+import type { Action, Workshop } from "../v2/workshop";
+
+export const players = pgTable("players", { owner: text("owner").primaryKey() });
+
+export const workshops = pgTable("workshops_v2", {
+  owner: text("owner").primaryKey().references(() => players.owner, { onDelete: "cascade" }),
+  state: jsonb("state").$type<Workshop>().notNull(),
+});
+
+export const workshopReceipts = pgTable("workshop_receipts_v2", {
+  owner: text("owner").notNull().references(() => workshops.owner, { onDelete: "cascade" }),
+  key: text("request_key").notNull(),
+  command: jsonb("command").$type<Action>().notNull(),
+  state: jsonb("state").$type<Workshop>().notNull(),
+}, table => [primaryKey({ columns: [table.owner, table.key] })]);
+
+export const workshopEvents = pgTable("workshop_events_v2", {
+  owner: text("owner").notNull().references(() => workshops.owner, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  at: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [primaryKey({ columns: [table.owner, table.kind] })]);
 
 export const farms = pgTable("farms", {
   owner: text("owner").primaryKey(),
@@ -16,7 +37,7 @@ export const receipts = pgTable("command_receipts", {
 
 export const sessions = pgTable("max_sessions", {
   digest: text("digest").primaryKey(),
-  owner: text("owner").notNull().references(() => farms.owner, { onDelete: "cascade" }),
+  owner: text("owner").notNull().references(() => players.owner, { onDelete: "cascade" }),
   expires: timestamp("expires", { withTimezone: true }).notNull(),
 });
 
