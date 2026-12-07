@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796657478727,
+      "tag": "0000_farm_storage",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796658552114,
+      "tag": "0001_radio_and_max",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796659376519,
+      "tag": "0002_pilot_events",
+      "breakpoints": true
+    }
+  ]
+}

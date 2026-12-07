@@ -1,0 +1,14 @@
+**
+!Dockerfile
+!package.json
+!bun.lock
+!index.html
+!vite.config.ts
+!src/
+!src/**
+!drizzle/
+!drizzle/**
+!scripts/
+!scripts/container.ts
+!scripts/migrate.ts
+!scripts/pilot-report.ts

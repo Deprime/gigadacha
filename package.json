@@ -1,0 +1,28 @@
+{
+  "name": "gigadacha",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pilot:report": "bun run scripts/pilot-report.ts",
+    "dev": "bun --bun vite",
+    "build": "bun --bun vite build",
+    "test:screen": "bun run scripts/check-screen.ts",
+    "test": "bun test tests/economy.test.ts tests/workshop-v2.test.ts",
+    "test:v2": "bun test tests/workshop-v2.test.ts",
+    "test:db": "bun test tests/api.test.ts tests/radio.test.ts",
+    "db:migrate": "bun run scripts/migrate.ts",
+    "start": "bun run src/server.ts",
+    "demo": "bun run scripts/first-session.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "postgres": "^4.2.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2",
+    "@sveltejs/vite-plugin-svelte": "6",
+    "drizzle-kit": "^0.31.11",
+    "svelte": "5",
+    "vite": "7"
+  }
+}

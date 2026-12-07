@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 2,
+  "status": "prototype",
+  "facility": {
+    "id": "workshop",
+    "width": 3,
+    "height": 3,
+    "ambientC": 25,
+    "initialC": 45,
+    "passiveCoolingCPerMinute": 1,
+    "throttleC": 65,
+    "maximumC": 85,
+    "hotRatePercent": 50
+  },
+  "resources": {
+    "credits": {
+      "kind": "wallet",
+      "unit": "credit"
+    },
+    "power": {
+      "kind": "capacity",
+      "unit": "powerUnit"
+    },
+    "temperature": {
+      "kind": "condition",
+      "unit": "degreeC"
+    },
+    "research": {
+      "kind": "wallet",
+      "unit": "data",
+      "stage": "later"
+    },
+    "gigacoin": {
+      "kind": "achievement",
+      "unique": true,
+      "stage": "legendary"
+    }
+  },
+  "equipment": {
+    "bench_generator": {
+      "category": "generator",
+      "footprint": [
+        1,
+        1
+      ],
+      "powerOutput": 4,
+      "powerDraw": 0
+    },
+    "desktop_gpu": {
+      "category": "compute",
+      "footprint": [
+        1,
+        1
+      ],
+      "powerDraw": 2,
+      "heatCPerMinute": 3,
+      "output": {
+        "resource": "credits",
+        "perMinute": 4,
+        "bufferCapacity": 96
+      }
+    },
+    "axial_fan": {
+      "category": "cooling",
+      "footprint": [
+        1,
+        1
+      ],
+      "powerDraw": 1,
+      "coolingCPerMinute": 2,
+      "buildCost": {
+        "credits": 12
+      }
+    }
+  },
+  "start": {
+    "wallet": {
+      "credits": 0
+    },
+    "installed": [
+      {
+        "equipment": "bench_generator",
+        "column": 0,
+        "row": 0
+      },
+      {
+        "equipment": "desktop_gpu",
+        "column": 1,
+        "row": 0,
+        "bufferCredits": 12
+      }
+    ]
+  },
+  "laterEquipment": {
+    "power": [
+      "transformer",
+      "battery_bank",
+      "fusion_reactor"
+    ],
+    "compute": [
+      "gpu_rig",
+      "asic_miner",
+      "server_rack",
+      "compute_cluster",
+      "supercomputer",
+      "quantum_processor"
+    ],
+    "cooling": [
+      "air_conditioner",
+      "liquid_loop"
+    ],
+    "research": [
+      "research_station"
+    ],
+    "manufacturing": [
+      "assembly_machine"
+    ]
+  }
+}
