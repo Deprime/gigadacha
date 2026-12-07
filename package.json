@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:workshop-screen": "bun run scripts/check-workshop.ts",
     "pilot:report": "bun run scripts/pilot-report.ts",
     "dev": "bun --bun vite",
     "build": "bun --bun vite build",
@@ -16,6 +17,7 @@
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
+    "pixi.js": "8",
     "postgres": "^4.2.0"
   },
   "devDependencies": {

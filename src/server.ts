@@ -35,8 +35,9 @@ export function startApi(url: string, port = 3000, hostname = "127.0.0.1") {
     async fetch(req) {
       try {
         const path = new URL(req.url).pathname;
-        if (req.method === "GET" && (path === "/" || /^\/assets\/[\w.-]+\.(js|css)$/.test(path))) {
-          const file = Bun.file(path === "/" ? "dist/index.html" : "dist" + path);
+        const gamePage = path === "/" || path === "/workshop" || path === "/workshop/";
+        if (req.method === "GET" && (gamePage || /^\/assets\/[\w.-]+\.(js|css|webp)$/.test(path))) {
+          const file = Bun.file(gamePage ? "dist/index.html" : "dist" + path);
           if (await file.exists()) return new Response(file);
           throw new ApiError(404, "Сначала выполните bun run build");
         }
