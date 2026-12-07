@@ -1,11 +1,40 @@
 import { expect, test } from "bun:test";
 import { act, advance, createWorkshop, isStableRig, operatingPoint, type Workshop } from "../src/v2/workshop";
+import { rectangle, canPlace, expandRoom, relocate, roomSize, occupantsInZone } from "../src/v2/layout";
+import { readSnapshot } from "../src/v2/validation";
 
 const minute = 60_000;
 const fresh = () => createWorkshop(0);
 const collect = (s: Workshop, t: number) => act(s, { kind: "collect", cell: 1 }, t);
 const fan = (s: Workshop, t: number, cell = 2) => act(s, { kind: "install", id: "axial_fan", cell }, t);
 const recovered = () => collect(fresh(), 0);
+
+test("старый снимок и квитанция читаются без изменения формы", () => {
+  const {room, ...legacy} = fresh();
+  expect(readSnapshot(legacy)).toEqual(legacy);
+  expect(roomSize(legacy)).toEqual(room!);
+  expect(() => readSnapshot({...legacy, room:{width:3,height:4}})).toThrow();
+});
+
+test("расширение сохраняет координаты, перенос сохраняет накопитель; геометрия проверяет границы", () => {
+  const initial = fresh();
+  const arranged = relocate(initial,1,7);
+  const larger = expandRoom(arranged,{width:5,height:4});
+  expect(readSnapshot(larger).cells[11]).toEqual(initial.cells[1]);
+  expect(operatingPoint(larger)).toEqual(operatingPoint(initial));
+  expect(occupantsInZone(larger,-2,-1,4,4)).toEqual([0,11]);
+  expect(occupantsInZone(larger,4,3,2,2)).toEqual([]);
+  expect(rectangle(roomSize(larger),11,2,2)).toEqual([11,12,16,17]);
+  expect(rectangle(roomSize(larger),14,2,2)).toEqual([]);
+  expect(rectangle(roomSize(larger),19,1,2)).toEqual([]);
+  expect(canPlace(larger,11,"axial_fan")).toBe(false);
+  expect(canPlace(larger,11,"axial_fan",11)).toBe(true);
+  expect(() => relocate(larger,11,0)).toThrow();
+  expect(() => expandRoom(larger,{width:4,height:4})).toThrow();
+  const funded=act(larger,{kind:"collect",cell:11},0);
+  expect(act(funded,{kind:"install",cell:19,id:"axial_fan"},0).cells[19]?.enabled).toBe(true);
+  expect(initial.cells[7]).toBeNull();
+});
 
 test("первая мастерская: полученная награда оплачивает стабилизацию", () => {
   expect(isStableRig(fresh())).toBe(false);

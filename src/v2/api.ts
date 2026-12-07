@@ -37,6 +37,7 @@ export async function workshopRequest(db: Database, owner: string, req: Request,
       if (!isDeepStrictEqual(command, prior.command)) throw new ApiError(409, "Ключ использован для другой команды");
       return readSnapshot(prior.state);
     }
+    if (command.cell >= initial.cells.length) throw new ApiError(400, "Клетка вне мастерской");
     let updated: Workshop;
     try { updated = act(initial, command, time); }
     catch (error) { throw new ApiError(409, (error as Error).message); }

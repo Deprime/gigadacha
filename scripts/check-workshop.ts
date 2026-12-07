@@ -4,7 +4,8 @@ import { chromium } from "playwright-core";
 import { startApi } from "../src/server";
 import { connect } from "../src/db/connection";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
-import { players } from "../src/db/schema";
+import { players, workshops } from "../src/db/schema";
+import { expandRoom } from "../src/v2/layout";
 import { eq } from "drizzle-orm";
 import { createHash } from "node:crypto";
 
@@ -41,9 +42,14 @@ try {
       await collect.tap();
       await page.getByRole("button",{name:"Повторить запрос"}).tap();
     } else await collect.tap();
-    await page.getByText("Выберите место для кулера").waitFor();
+    await page.getByText("Выберите место для монтажа").waitFor();
     assert.equal(await page.getByTestId("credits").textContent(),"12");
     if (width===390) assert.equal(keys[0],keys[1]);
+    if (width===390) {
+      await page.getByRole("button",{name:"Строительство",exact:true}).tap();
+      await shot("menu");
+      await page.getByRole("dialog").getByRole("button",{name:/Осевой кулер/}).tap();
+    }
     const cellSize=Math.min(width*.32,height*.137);
     const centerY=height*.76-1.5*cellSize;
     await page.touchscreen.tap(width/2,centerY);
@@ -57,7 +63,7 @@ try {
     await page.waitForTimeout(700);
     await shot("stable");
     const cdp=await ctx.newCDPSession(page);
-    const touch=(type:string,points:{x:number;y:number}[])=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:points});
+    const touch=(type:"touchStart"|"touchMove"|"touchEnd",points:{x:number;y:number}[])=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:points});
     await touch("touchStart",[{x:width/2-20,y:centerY},{x:width/2+20,y:centerY}]);
     await touch("touchMove",[{x:width/2-35,y:centerY},{x:width/2+35,y:centerY}]);
     await touch("touchEnd",[]);
@@ -77,6 +83,20 @@ try {
     await page.getByRole("button",{name:"Выключить"}).waitFor();
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight));
     assert.deepEqual(errors,[]);
+    if (width===390) {
+      const owner=owners.at(-1)!;
+      const [row]=await db.db.select().from(workshops).where(eq(workshops.owner,owner));
+      const expanded=expandRoom(row.state,{width:5,height:4});
+      await db.db.update(workshops).set({state:expanded}).where(eq(workshops.owner,owner));
+      await page.reload();
+      await page.getByLabel("Поле мастерской, 5 на 4").waitFor();
+      assert.equal(await page.getByLabel("Выбрать клетку").locator("option").count(),20);
+      const side=Math.min(width*.96/5,height*.411/4);
+      await page.touchscreen.tap(width/2+2*side,height*.76-side/2);
+      assert.equal(await page.getByLabel("Выбрать клетку").inputValue(),"19");
+      await shot("rectangular");
+      assert.deepEqual(errors,[]);
+    }
     console.log(width+"×"+height+" — сбор, монтаж, стабилизация, жесты и восстановление прошли.");
     await ctx.close();
   }

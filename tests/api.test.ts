@@ -135,7 +135,7 @@ test("v2: проверка команд, повреждённых снимков
     await connection.db.update(workshops).set({ state: bad as typeof fresh }).where(eq(workshops.owner, owner));
     expect((await workshopRequest(token, "corrupt", collect)).status).toBe(500);
     const [stored] = await connection.db.select().from(workshops).where(eq(workshops.owner, owner));
-    expect(stored.state).toEqual(bad);
+    expect<unknown>(stored.state).toEqual(bad);
   }
 });
 

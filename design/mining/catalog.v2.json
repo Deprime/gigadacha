@@ -38,6 +38,9 @@
   },
   "equipment": {
     "bench_generator": {
+      "name": "Генератор",
+      "installLabel": "Установить генератор",
+      "visual": "generator",
       "category": "generator",
       "footprint": [
         1,
@@ -47,6 +50,9 @@
       "powerDraw": 0
     },
     "desktop_gpu": {
+      "name": "GPU-риг",
+      "installLabel": "Установить риг",
+      "visual": "gpu",
       "category": "compute",
       "footprint": [
         1,
@@ -61,6 +67,9 @@
       }
     },
     "axial_fan": {
+      "name": "Осевой кулер",
+      "installLabel": "Установить кулер",
+      "visual": "cooler",
       "category": "cooling",
       "footprint": [
         1,

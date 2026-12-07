@@ -1,13 +1,15 @@
 import catalog from "../../design/mining/catalog.v2.json";
+import { equipment, type EquipmentId } from "./catalog";
+import { canPlace, type RoomSize } from "./layout";
 
 export const minute = 60_000;
 // Integer units keep snapshots JSON-safe and independent of how often the game is opened.
 export const creditUnits = minute * 100;
-const { facility, equipment } = catalog;
-type EquipmentId = keyof typeof equipment;
+const { facility } = catalog;
 type Device = { id: EquipmentId; enabled: boolean; work: number };
 export type Workshop = {
   version: 2;
+  room?: RoomSize;
   time: number;
   heat: number; // One degree is 60,000 units; °C/min then equals units/ms.
   credits: number;
@@ -30,7 +32,7 @@ export function createWorkshop(now: number): Workshop {
       id: item.equipment as EquipmentId, enabled: true, work: (item.bufferCredits ?? 0) * creditUnits,
     };
   }
-  return { version: 2, time: now, heat: facility.initialC * minute, credits: catalog.start.wallet.credits, cells };
+  return { version: 2, room: {width:facility.width,height:facility.height}, time: now, heat: facility.initialC * minute, credits: catalog.start.wallet.credits, cells };
 }
 
 export function operatingPoint(state: Workshop) {
@@ -39,9 +41,8 @@ export function operatingPoint(state: Workshop) {
     if (!device?.enabled) continue;
     const spec = equipment[device.id];
     demand += spec.powerDraw;
-    if ("powerOutput" in spec) supply += spec.powerOutput;
-    if ("heatCPerMinute" in spec) trend += spec.heatCPerMinute;
-    if ("coolingCPerMinute" in spec) trend -= spec.coolingCPerMinute;
+    supply += spec.powerOutput ?? 0;
+    trend += (spec.heatCPerMinute ?? 0) - (spec.coolingCPerMinute ?? 0);
   }
   return { supply, demand, trend, temperatureC: state.heat / minute, hot: state.heat >= facility.throttleC * minute };
 }
@@ -68,7 +69,7 @@ export function advance(state: Workshop, now: number): Workshop {
   const cells = state.cells.map(device => {
     if (!device?.enabled) return device;
     const spec = equipment[device.id];
-    if (!("output" in spec)) return device;
+    if (!spec.output) return device;
     const capacity = spec.output.bufferCapacity * creditUnits;
     const normal = accrue(device.work, elapsed - hotMs, spec.output.perMinute * 100, capacity);
     return { ...device, work: accrue(normal, hotMs, spec.output.perMinute * facility.hotRatePercent, capacity) };
@@ -84,7 +85,8 @@ export function act(state: Workshop, action: Action, now: number): Workshop {
   if (action.kind === "install") {
     if (device) throw new Error("Клетка занята");
     const spec = equipment[action.id];
-    if (!spec || !("buildCost" in spec)) throw new Error("Оборудование недоступно для монтажа");
+    if (!spec?.buildCost) throw new Error("Оборудование недоступно для монтажа");
+    if (!canPlace(next, cell, action.id)) throw new Error("Клетка занята или основание выходит за границу");
     if (next.credits < spec.buildCost.credits) throw new Error("Недостаточно кредитов");
     next.credits -= spec.buildCost.credits;
     next.cells[cell] = { id: action.id, enabled: true, work: 0 };
@@ -93,7 +95,7 @@ export function act(state: Workshop, action: Action, now: number): Workshop {
     if (action.kind === "switch") {
       next.cells[cell] = { ...device, enabled: action.enabled };
     } else {
-      if (!("output" in equipment[device.id])) throw new Error("У устройства нет буфера выработки");
+      if (!equipment[device.id].output) throw new Error("У устройства нет буфера выработки");
       const amount = Math.floor(device.work / creditUnits);
       if (!Number.isSafeInteger(next.credits + amount)) throw new RangeError("Переполнение кошелька");
       next.credits += amount;
@@ -107,6 +109,6 @@ export function act(state: Workshop, action: Action, now: number): Workshop {
 
 export function isStableRig(state: Workshop) {
   const point = operatingPoint(state);
-  return state.cells.some(d => d?.enabled && "output" in equipment[d.id])
+  return state.cells.some(d => d?.enabled && equipment[d.id].output)
     && point.supply > point.demand && point.trend <= 0 && !point.hot;
 }
